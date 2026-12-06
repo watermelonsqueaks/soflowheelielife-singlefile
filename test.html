@@ -21,7 +21,7 @@ html, body {
     font-family: Arial, sans-serif;
 }
 
-/* Outer dark-purple frame */
+/* Original adaptive purple frame */
 #screen-frame {
     position: relative;
     width: 94vw;
@@ -34,15 +34,11 @@ html, body {
     overflow: hidden;
 }
 
-/* Responsive game sizing */
+/* Only the game resizes */
 #game-container {
     position: relative;
-
-    /* Game occupies approximately the same proportion as your screenshot */
-    width: min(83.2%, 139.36vh);
-
+    width: min(83.2%, 128.25vh);
     aspect-ratio: 960 / 600;
-
     flex-shrink: 0;
     background: #100926;
 }
@@ -54,8 +50,7 @@ html, body {
     background: #100926;
 }
 
-
-/* Loading overlay */
+/* Loading screen */
 #loading-overlay {
     position: absolute;
     inset: 0;
@@ -127,7 +122,7 @@ html, body {
     50% { opacity: 0.4; }
 }
 
-/* Purple animated tag */
+/* Purple animated tag — unchanged */
 #geekCanvas {
     position: fixed;
     top: 1.5vh;
@@ -143,7 +138,6 @@ html, body {
 <body>
 
 <div id="screen-frame">
-
     <div id="game-container">
         <canvas id="unity-canvas" width="960" height="600"></canvas>
 
@@ -160,7 +154,6 @@ html, body {
             <div id="error-message"></div>
         </div>
     </div>
-
 </div>
 
 <canvas id="geekCanvas"></canvas>
@@ -249,7 +242,6 @@ animateGeekText();
 /* Unity WebGL configuration */
 
 const buildUrl = "https://soflogames.com/Build";
-
 const loaderUrl = buildUrl + "/Web.loader.js";
 
 const config = {
