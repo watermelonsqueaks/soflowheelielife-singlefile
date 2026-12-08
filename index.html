@@ -5,6 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>SoFlo Wheelie Life</title>
+<link rel="preconnect" href="https://soflogames.com" crossorigin>
+<link rel="dns-prefetch" href="//soflogames.com">
 
 <style>
 * {
@@ -160,112 +162,112 @@ html, body {
 <canvas id="geekCanvas"></canvas>
 
 <script>
-/* GEEKSKIDSCHOOLWORK animated tag */
+/* Lightweight GEEKSKIDSCHOOLWORK tag.
+   Capped at 30 FPS, pauses in background tabs, and caches glyph measurements. */
 
 const geekCanvas = document.getElementById("geekCanvas");
 const geekContext = geekCanvas.getContext("2d");
 
 let geekAnimationTime = 0;
 let geekCanvasHeight = 48;
+let geekLastFrame = 0;
+let geekFrameRequest = 0;
+let geekMetrics = null;
+const GEEK_FRAME_INTERVAL = 1000 / 30;
+const GEEK_TITLE = "GEEKSKIDSCHOOLWORK";
 
 function resizeGeekCanvas() {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
-    geekCanvasHeight = Math.max(
-        36,
-        Math.min(48, window.innerWidth * 0.04)
-    );
-
-    geekCanvas.width = window.innerWidth * dpr;
-    geekCanvas.height = geekCanvasHeight * dpr;
-
+    geekCanvasHeight = Math.max(36, Math.min(48, window.innerWidth * 0.04));
+    geekCanvas.width = Math.round(window.innerWidth * dpr);
+    geekCanvas.height = Math.round(geekCanvasHeight * dpr);
     geekCanvas.style.height = geekCanvasHeight + "px";
-
     geekContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const fontSize = Math.min(19, Math.max(11, window.innerWidth * 0.011));
+    geekContext.font = "bold " + fontSize + "px Arial";
+    geekMetrics = [];
+    let totalWidth = 0;
+
+    for (let i = 0; i < GEEK_TITLE.length; i++) {
+        const width = geekContext.measureText(GEEK_TITLE[i]).width + 1;
+        geekMetrics.push(width);
+        totalWidth += width;
+    }
+    geekMetrics.totalWidth = totalWidth;
+    geekMetrics.font = geekContext.font;
 }
 
-window.addEventListener("resize", resizeGeekCanvas);
+window.addEventListener("resize", resizeGeekCanvas, { passive: true });
 resizeGeekCanvas();
 
-function animateGeekText() {
-    const width = window.innerWidth;
+function animateGeekText(timestamp) {
+    geekFrameRequest = 0;
 
-    geekContext.clearRect(0, 0, width, geekCanvasHeight);
-
-    geekAnimationTime += 0.0233;
-
-    const title = "GEEKSKIDSCHOOLWORK";
-
-    /* Automatically scale text with screen width */
-    const fontSize = Math.min(
-        19,
-        Math.max(11, width * 0.011)
-    );
-
-    const waveAmplitude = Math.min(
-        9,
-        Math.max(4, width * 0.0052)
-    );
-
-    geekContext.font = "bold " + fontSize + "px Arial";
-    geekContext.textAlign = "center";
-    geekContext.textBaseline = "middle";
-
-    let totalWidth = 0;
-    const letterWidths = [];
-
-    for (let i = 0; i < title.length; i++) {
-        const letterWidth =
-            geekContext.measureText(title[i]).width + 1;
-
-        letterWidths.push(letterWidth);
-        totalWidth += letterWidth;
+    if (document.hidden) return;
+    if (timestamp - geekLastFrame < GEEK_FRAME_INTERVAL) {
+        geekFrameRequest = requestAnimationFrame(animateGeekText);
+        return;
     }
 
-    let x = (width - totalWidth) / 2;
+    geekLastFrame = timestamp;
+    const width = window.innerWidth;
+    geekContext.clearRect(0, 0, width, geekCanvasHeight);
+    geekAnimationTime += 0.0233;
 
-    for (let i = 0; i < title.length; i++) {
-        const letterWidth = letterWidths[i];
+    const fontSize = Math.min(19, Math.max(11, width * 0.011));
+    if (!geekMetrics || geekMetrics.font !== "bold " + fontSize + "px Arial") {
+        resizeGeekCanvas();
+    }
 
-        const floatY =
-            Math.sin(geekAnimationTime + i * 0.45) *
-            waveAmplitude;
+    geekContext.font = geekMetrics.font;
+    geekContext.textAlign = "center";
+    geekContext.textBaseline = "middle";
+    geekContext.fillStyle = "#c084fc";
+    geekContext.shadowColor = "rgba(168, 85, 247, 0.7)";
+    geekContext.shadowBlur = 5;
 
-        const floatRotation =
-            Math.sin(geekAnimationTime + i * 0.3) * 0.08;
+    const waveAmplitude = Math.min(9, Math.max(4, width * 0.0052));
+    let x = (width - geekMetrics.totalWidth) / 2;
+
+    for (let i = 0; i < GEEK_TITLE.length; i++) {
+        const letterWidth = geekMetrics[i];
+        const y = geekCanvasHeight / 2 +
+            Math.sin(geekAnimationTime + i * 0.45) * waveAmplitude;
+        const rotation = Math.sin(geekAnimationTime + i * 0.3) * 0.08;
 
         geekContext.save();
-
-        geekContext.translate(
-            x + letterWidth / 2,
-            geekCanvasHeight / 2 + floatY
-        );
-
-        geekContext.rotate(floatRotation);
-
-        geekContext.fillStyle = "#c084fc";
-        geekContext.shadowColor = "rgba(168, 85, 247, 0.95)";
-        geekContext.shadowBlur = 12;
-        geekContext.shadowOffsetY = 0;
-
-        geekContext.fillText(title[i], 0, 0);
-
+        geekContext.translate(x + letterWidth / 2, y);
+        geekContext.rotate(rotation);
+        geekContext.fillText(GEEK_TITLE[i], 0, 0);
         geekContext.restore();
 
         x += letterWidth;
     }
 
-    requestAnimationFrame(animateGeekText);
+    geekContext.shadowBlur = 0;
+    geekFrameRequest = requestAnimationFrame(animateGeekText);
 }
 
-animateGeekText();
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        if (geekFrameRequest) cancelAnimationFrame(geekFrameRequest);
+        geekFrameRequest = 0;
+    } else if (!geekFrameRequest) {
+        geekLastFrame = 0;
+        geekFrameRequest = requestAnimationFrame(animateGeekText);
+    }
+});
+
+geekFrameRequest = requestAnimationFrame(animateGeekText);
 </script>
 
 <script>
 /* Unity WebGL configuration */
 
 const buildUrl = "https://soflogames.com/Build";
-const loaderUrl = buildUrl + "/Web.loader.js";
+const loaderUrl = "./Web.loader.js";
 
 const config = {
     dataUrl: buildUrl + "/Web.data",
@@ -305,352 +307,7 @@ const script = document.createElement("script");
 
 script.src = loaderUrl;
 script.crossOrigin = "anonymous";
-
-script.onload = () => {
-    createUnityInstance(
-        canvas,
-        config,
-        (progress) => {
-            const percent = Math.round(progress * 100);
-
-            progressBar.style.width = percent + "%";
-            progressPercent.textContent = percent + "%";
-        }
-    ).then(() => {
-        clearInterval(statusTimer);
-        overlay.style.display = "none";
-    }).catch((error) => {
-        clearInterval(statusTimer);
-        errorMessage.style.display = "block";
-        errorMessage.textContent =
-            "Game failed to start: " + error;
-
-        loadingStatus.textContent = "Unable to load game.";
-    });
-};
-
-script.onerror = () => {
-    clearInterval(statusTimer);
-
-    errorMessage.style.display = "block";
-    errorMessage.textContent =
-        "Could not load the Unity loader. Check the connection or server permissions.";
-
-    loadingStatus.textContent = "Unable to load game.";
-};
-
-document.body.appendChild(script);
-</script>
-
-</body>
-</html>
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>SoFlo Wheelie Life</title>
-
-<style>
-* {
-    box-sizing: border-box;
-}
-
-html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #100926;
-    font-family: Arial, sans-serif;
-}
-
-/* Full-screen purple frame */
-#screen-frame {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    background: #100926;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-}
-
-/* Adaptive game container */
-#game-container {
-    position: relative;
-    width: min(83.2%, 128.25vh);
-    aspect-ratio: 960 / 600;
-    flex-shrink: 0;
-    background: #100926;
-}
-
-#unity-canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    background: #100926;
-}
-
-/* Loading screen */
-#loading-overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: #100926;
-    color: white;
-    z-index: 5;
-    text-align: center;
-    padding: 20px;
-}
-
-#loading-title {
-    font-size: clamp(22px, 4vw, 34px);
-    font-weight: bold;
-    letter-spacing: 2px;
-    color: white;
-    margin-bottom: 20px;
-}
-
-#loading-label {
-    font-size: 15px;
-    letter-spacing: 3px;
-    animation: pulse 1.3s infinite;
-    margin-bottom: 18px;
-}
-
-#progress-container {
-    width: min(70%, 420px);
-    height: 9px;
-    background: #30204c;
-    border-radius: 20px;
-    overflow: hidden;
-    margin-bottom: 12px;
-}
-
-#progress-bar {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #9333ea, #d8b4fe);
-    border-radius: 20px;
-    transition: width 0.2s;
-}
-
-#progress-percent {
-    font-size: 13px;
-    color: #c4b5fd;
-    margin-bottom: 14px;
-}
-
-#loading-status {
-    font-size: 12px;
-    color: #a78bfa;
-}
-
-#error-message {
-    display: none;
-    color: #ff7777;
-    font-size: 12px;
-    max-width: 90%;
-    margin-top: 15px;
-    overflow-wrap: anywhere;
-}
-
-@keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.4; }
-}
-
-/* Adaptive animated tag */
-#geekCanvas {
-    position: fixed;
-    top: 1.5vh;
-    left: 0;
-    width: 100%;
-    height: clamp(36px, 4vw, 48px);
-    pointer-events: none;
-    z-index: 20;
-}
-</style>
-</head>
-
-<body>
-
-<div id="screen-frame">
-    <div id="game-container">
-        <canvas id="unity-canvas" width="960" height="600"></canvas>
-
-        <div id="loading-overlay">
-            <div id="loading-title">SOFLO WHEELIE LIFE</div>
-            <div id="loading-label">LOADING...</div>
-
-            <div id="progress-container">
-                <div id="progress-bar"></div>
-            </div>
-
-            <div id="progress-percent">0%</div>
-            <div id="loading-status">Preparing game...</div>
-            <div id="error-message"></div>
-        </div>
-    </div>
-</div>
-
-<canvas id="geekCanvas"></canvas>
-
-<script>
-/* GEEKSKIDSCHOOLWORK animated tag */
-
-const geekCanvas = document.getElementById("geekCanvas");
-const geekContext = geekCanvas.getContext("2d");
-
-let geekAnimationTime = 0;
-let geekCanvasHeight = 48;
-
-function resizeGeekCanvas() {
-    const dpr = window.devicePixelRatio || 1;
-
-    geekCanvasHeight = Math.max(
-        36,
-        Math.min(48, window.innerWidth * 0.04)
-    );
-
-    geekCanvas.width = window.innerWidth * dpr;
-    geekCanvas.height = geekCanvasHeight * dpr;
-
-    geekCanvas.style.height = geekCanvasHeight + "px";
-
-    geekContext.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-
-window.addEventListener("resize", resizeGeekCanvas);
-resizeGeekCanvas();
-
-function animateGeekText() {
-    const width = window.innerWidth;
-
-    geekContext.clearRect(0, 0, width, geekCanvasHeight);
-
-    geekAnimationTime += 0.0233;
-
-    const title = "GEEKSKIDSCHOOLWORK";
-
-    /* Automatically scale text with screen width */
-    const fontSize = Math.min(
-        19,
-        Math.max(11, width * 0.011)
-    );
-
-    const waveAmplitude = Math.min(
-        9,
-        Math.max(4, width * 0.0052)
-    );
-
-    geekContext.font = "bold " + fontSize + "px Arial";
-    geekContext.textAlign = "center";
-    geekContext.textBaseline = "middle";
-
-    let totalWidth = 0;
-    const letterWidths = [];
-
-    for (let i = 0; i < title.length; i++) {
-        const letterWidth =
-            geekContext.measureText(title[i]).width + 1;
-
-        letterWidths.push(letterWidth);
-        totalWidth += letterWidth;
-    }
-
-    let x = (width - totalWidth) / 2;
-
-    for (let i = 0; i < title.length; i++) {
-        const letterWidth = letterWidths[i];
-
-        const floatY =
-            Math.sin(geekAnimationTime + i * 0.45) *
-            waveAmplitude;
-
-        const floatRotation =
-            Math.sin(geekAnimationTime + i * 0.3) * 0.08;
-
-        geekContext.save();
-
-        geekContext.translate(
-            x + letterWidth / 2,
-            geekCanvasHeight / 2 + floatY
-        );
-
-        geekContext.rotate(floatRotation);
-
-        geekContext.fillStyle = "#c084fc";
-        geekContext.shadowColor = "rgba(168, 85, 247, 0.95)";
-        geekContext.shadowBlur = 12;
-        geekContext.shadowOffsetY = 0;
-
-        geekContext.fillText(title[i], 0, 0);
-
-        geekContext.restore();
-
-        x += letterWidth;
-    }
-
-    requestAnimationFrame(animateGeekText);
-}
-
-animateGeekText();
-</script>
-
-<script>
-/* Unity WebGL configuration */
-
-const buildUrl = "https://soflogames.com/Build";
-const loaderUrl = buildUrl + "/Web.loader.js";
-
-const config = {
-    dataUrl: buildUrl + "/Web.data",
-    frameworkUrl: "https://cdn.jsdelivr.net/gh/watermelonsqueaks/soflowheelielife-singlefile@main/Web.framework.js",
-    codeUrl: buildUrl + "/Web.wasm",
-    streamingAssetsUrl: "https://soflogames.com/StreamingAssets",
-    companyName: "SoFlo",
-    productName: "soflo-wheelie-life",
-    productVersion: "1.0"
-};
-
-const canvas = document.getElementById("unity-canvas");
-const overlay = document.getElementById("loading-overlay");
-const progressBar = document.getElementById("progress-bar");
-const progressPercent = document.getElementById("progress-percent");
-const loadingStatus = document.getElementById("loading-status");
-const errorMessage = document.getElementById("error-message");
-
-const loadingMessages = [
-    "Downloading Unity data...",
-    "Loading JavaScript infrastructure...",
-    "Initializing WebAssembly...",
-    "Loading game assets...",
-    "Starting SoFlo Wheelie Life..."
-];
-
-let currentMessage = 0;
-
-const statusTimer = setInterval(() => {
-    if (currentMessage < loadingMessages.length - 1) {
-        currentMessage++;
-        loadingStatus.textContent = loadingMessages[currentMessage];
-    }
-}, 5000);
-
-const script = document.createElement("script");
-
-script.src = loaderUrl;
-script.crossOrigin = "anonymous";
+script.fetchPriority = "high";
 
 script.onload = () => {
     createUnityInstance(
