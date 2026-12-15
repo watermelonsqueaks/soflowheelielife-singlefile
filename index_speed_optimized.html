@@ -173,20 +173,31 @@ let geekCanvasHeight = 48;
 let geekLastFrame = 0;
 let geekFrameRequest = 0;
 let geekMetrics = null;
+
 const GEEK_FRAME_INTERVAL = 1000 / 30;
 const GEEK_TITLE = "GEEKSKIDSCHOOLWORK";
 
 function resizeGeekCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
-    geekCanvasHeight = Math.max(36, Math.min(48, window.innerWidth * 0.04));
+    geekCanvasHeight = Math.max(
+        36,
+        Math.min(48, window.innerWidth * 0.04)
+    );
+
     geekCanvas.width = Math.round(window.innerWidth * dpr);
     geekCanvas.height = Math.round(geekCanvasHeight * dpr);
     geekCanvas.style.height = geekCanvasHeight + "px";
+
     geekContext.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const fontSize = Math.min(19, Math.max(11, window.innerWidth * 0.011));
+    const fontSize = Math.min(
+        19,
+        Math.max(11, window.innerWidth * 0.011)
+    );
+
     geekContext.font = "bold " + fontSize + "px Arial";
+
     geekMetrics = [];
     let totalWidth = 0;
 
@@ -195,29 +206,44 @@ function resizeGeekCanvas() {
         geekMetrics.push(width);
         totalWidth += width;
     }
+
     geekMetrics.totalWidth = totalWidth;
     geekMetrics.font = geekContext.font;
 }
 
-window.addEventListener("resize", resizeGeekCanvas, { passive: true });
+window.addEventListener("resize", resizeGeekCanvas, {
+    passive: true
+});
+
 resizeGeekCanvas();
 
 function animateGeekText(timestamp) {
     geekFrameRequest = 0;
 
     if (document.hidden) return;
+
     if (timestamp - geekLastFrame < GEEK_FRAME_INTERVAL) {
         geekFrameRequest = requestAnimationFrame(animateGeekText);
         return;
     }
 
     geekLastFrame = timestamp;
+
     const width = window.innerWidth;
+
     geekContext.clearRect(0, 0, width, geekCanvasHeight);
+
     geekAnimationTime += 0.0233;
 
-    const fontSize = Math.min(19, Math.max(11, width * 0.011));
-    if (!geekMetrics || geekMetrics.font !== "bold " + fontSize + "px Arial") {
+    const fontSize = Math.min(
+        19,
+        Math.max(11, width * 0.011)
+    );
+
+    if (
+        !geekMetrics ||
+        geekMetrics.font !== "bold " + fontSize + "px Arial"
+    ) {
         resizeGeekCanvas();
     }
 
@@ -228,31 +254,49 @@ function animateGeekText(timestamp) {
     geekContext.shadowColor = "rgba(168, 85, 247, 0.7)";
     geekContext.shadowBlur = 5;
 
-    const waveAmplitude = Math.min(9, Math.max(4, width * 0.0052));
+    const waveAmplitude = Math.min(
+        9,
+        Math.max(4, width * 0.0052)
+    );
+
     let x = (width - geekMetrics.totalWidth) / 2;
 
     for (let i = 0; i < GEEK_TITLE.length; i++) {
         const letterWidth = geekMetrics[i];
+
         const y = geekCanvasHeight / 2 +
-            Math.sin(geekAnimationTime + i * 0.45) * waveAmplitude;
-        const rotation = Math.sin(geekAnimationTime + i * 0.3) * 0.08;
+            Math.sin(geekAnimationTime + i * 0.45) *
+            waveAmplitude;
+
+        const rotation =
+            Math.sin(geekAnimationTime + i * 0.3) * 0.08;
 
         geekContext.save();
-        geekContext.translate(x + letterWidth / 2, y);
+
+        geekContext.translate(
+            x + letterWidth / 2,
+            y
+        );
+
         geekContext.rotate(rotation);
         geekContext.fillText(GEEK_TITLE[i], 0, 0);
+
         geekContext.restore();
 
         x += letterWidth;
     }
 
     geekContext.shadowBlur = 0;
+
     geekFrameRequest = requestAnimationFrame(animateGeekText);
 }
 
 document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-        if (geekFrameRequest) cancelAnimationFrame(geekFrameRequest);
+        if (geekFrameRequest) {
+            cancelAnimationFrame(geekFrameRequest);
+        }
+
         geekFrameRequest = 0;
     } else if (!geekFrameRequest) {
         geekLastFrame = 0;
@@ -266,12 +310,14 @@ geekFrameRequest = requestAnimationFrame(animateGeekText);
 <script>
 /* Unity WebGL configuration */
 
+/* IMPORTANT: All four files now use the same original Unity build. */
 const buildUrl = "https://soflogames.com/Build";
-const loaderUrl = "./Web.loader.js";
+
+const loaderUrl = buildUrl + "/Web.loader.js";
 
 const config = {
     dataUrl: buildUrl + "/Web.data",
-    frameworkUrl: "./Web.framework.js",
+    frameworkUrl: buildUrl + "/Web.framework.js",
     codeUrl: buildUrl + "/Web.wasm",
     streamingAssetsUrl: "https://soflogames.com/StreamingAssets",
     companyName: "SoFlo",
@@ -310,6 +356,17 @@ script.crossOrigin = "anonymous";
 script.fetchPriority = "high";
 
 script.onload = () => {
+    if (typeof createUnityInstance !== "function") {
+        clearInterval(statusTimer);
+
+        errorMessage.style.display = "block";
+        errorMessage.textContent =
+            "Unity loader loaded, but createUnityInstance is unavailable.";
+
+        loadingStatus.textContent = "Unable to initialize Unity.";
+        return;
+    }
+
     createUnityInstance(
         canvas,
         config,
@@ -324,11 +381,14 @@ script.onload = () => {
         overlay.style.display = "none";
     }).catch((error) => {
         clearInterval(statusTimer);
+
         errorMessage.style.display = "block";
         errorMessage.textContent =
             "Game failed to start: " + error;
 
         loadingStatus.textContent = "Unable to load game.";
+
+        console.error("Unity initialization error:", error);
     });
 };
 
